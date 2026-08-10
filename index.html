@@ -69,7 +69,7 @@
     <div class="addrow">
       <input type="text" id="newSite" placeholder="site (orn: reddit.com)">
       <input type="text" id="newLabel" placeholder="etiket">
-      <input type="number" id="newLimit" placeholder="dk" value="30" min="1">
+      <input type="number" id="newLimit" placeholder="dk" value="30" min="0">
       <button class="primary" onclick="addBudget()">+ Ekle</button>
     </div>
   </div>
@@ -169,7 +169,7 @@ function render() {
         '<div class="bar"><div class="bar-fill ' + (over ? 'over' : '') + '" style="width:' + pct + '%"></div></div>' +
         '<div class="muted">' + b.minutes_used_today.toFixed(1) + ' / ' + b.daily_limit_minutes + ' dk</div>' +
         '</div>' +
-        '<input type="number" min="1" value="' + b.daily_limit_minutes + '" onchange="updateLimit(' + q + esc(b.site_pattern) + q + ', this.value)">' +
+        '<input type="number" min="0" value="' + b.daily_limit_minutes + '" onchange="updateLimit(' + q + esc(b.site_pattern) + q + ', this.value)">' +
         '<button class="danger" onclick="removeBudget(' + q + esc(b.site_pattern) + q + ')">Sil</button>' +
         '</div>';
     }).join('');
