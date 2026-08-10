@@ -78,6 +78,15 @@
     <div class="sub" style="margin-bottom:0.8rem">SON KURCALAMA OLAYLARI</div>
     <div id="tamperList" class="muted">yok</div>
   </div>
+
+  <div class="card">
+    <div class="sub" style="margin-bottom:0.8rem">PIN DEGISTIR</div>
+    <div class="addrow">
+      <input type="password" id="newPin" placeholder="yeni PIN (en az 4 karakter)">
+      <input type="password" id="newPin2" placeholder="yeni PIN (tekrar)">
+      <button class="primary" onclick="changePin()">Degistir</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -194,6 +203,18 @@ function addBudget() {
     document.getElementById('newLabel').value = '';
     showToast('Eklendi');
     load();
+  });
+}
+
+function changePin() {
+  var pin1 = document.getElementById('newPin').value;
+  var pin2 = document.getElementById('newPin2').value;
+  if (pin1.length < 4) { showToast('PIN en az 4 karakter olmali'); return; }
+  if (pin1 !== pin2) { showToast('PIN degerleri eslesmiyor'); return; }
+  api('/api/change-pin', { method: 'POST', body: JSON.stringify({ new_pin: pin1 }) }).then(function (res) {
+    document.getElementById('newPin').value = '';
+    document.getElementById('newPin2').value = '';
+    showToast(res.ok ? 'PIN degistirildi' : 'Hata olustu');
   });
 }
 
