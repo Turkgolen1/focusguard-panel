@@ -75,6 +75,18 @@
   </div>
 
   <div class="card">
+    <div class="sub" style="margin-bottom:0.8rem">YOUTUBE KANAL KURALLARI</div>
+    <div class="muted" style="margin-bottom:0.8rem">Kanal adı, video izlerken tarayıcı sekme başlığıyla eşleştirilir. Eşleşen kanal, genel YouTube limiti yerine kendi limitini kullanır. Limit 0 = tamamen engȇlli.</div>
+    <div id="channelList"></div>
+    <div class="addrow">
+      <input type="text" id="newChannel" placeholder="kanal adi (orn: MrBeast)">
+      <input type="text" id="newChannelLabel" placeholder="etiket (opsiyonel)">
+      <input type="number" id="newChannelLimit" placeholder="dk" value="0" min="0">
+      <button class="primary" onclick="addChannel()">+ Ekle</button>
+    </div>
+  </div>
+
+  <div class="card">
     <div class="sub" style="margin-bottom:0.8rem">SON KURCALAMA OLAYLARI</div>
     <div id="tamperList" class="muted">yok</div>
   </div>
@@ -160,7 +172,7 @@ function render() {
     list.innerHTML = '<div class="muted">Henuz site eklenmedi</div>';
   } else {
     list.innerHTML = budgets.map(function (b) {
-      var pct = Math.min(100, Math.round((b.minutes_used_today / b.daily_limit_minutes) * 100));
+      var pct = b.daily_limit_minutes > 0 ? Math.min(100, Math.round((b.minutes_used_today / b.daily_limit_minutes) * 100)) : 100;
       var over = b.minutes_used_today >= b.daily_limit_minutes;
       var q = "'";
       return '' +
@@ -171,6 +183,27 @@ function render() {
         '</div>' +
         '<input type="number" min="0" value="' + b.daily_limit_minutes + '" onchange="updateLimit(' + q + esc(b.site_pattern) + q + ', this.value)">' +
         '<button class="danger" onclick="removeBudget(' + q + esc(b.site_pattern) + q + ')">Sil</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  var clist = document.getElementById('channelList');
+  var channels = state.channel_rules || [];
+  if (channels.length === 0) {
+    clist.innerHTML = '<div class="muted">Henuz kanal kurali eklenmedi</div>';
+  } else {
+    clist.innerHTML = channels.map(function (c) {
+      var pct = c.daily_limit_minutes > 0 ? Math.min(100, Math.round((c.minutes_used_today / c.daily_limit_minutes) * 100)) : 100;
+      var over = c.minutes_used_today >= c.daily_limit_minutes;
+      var q = "'";
+      return '' +
+        '<div class="row"><div class="name">' +
+        '<div>' + esc(c.label || c.channel_match) + ' <span class="muted">(' + esc(c.channel_match) + ')</span></div>' +
+        '<div class="bar"><div class="bar-fill ' + (over ? 'over' : '') + '" style="width:' + pct + '%"></div></div>' +
+        '<div class="muted">' + c.minutes_used_today.toFixed(1) + ' / ' + c.daily_limit_minutes + ' dk</div>' +
+        '</div>' +
+        '<input type="number" min="0" value="' + c.daily_limit_minutes + '" onchange="updateChannelLimit(' + q + esc(c.channel_match) + q + ', this.value)">' +
+        '<button class="danger" onclick="removeChannel(' + q + esc(c.channel_match) + q + ')">Sil</button>' +
         '</div>';
     }).join('');
   }
@@ -196,12 +229,42 @@ function togglePause() {
 function addBudget() {
   var site = document.getElementById('newSite').value.trim();
   var label = document.getElementById('newLabel').value.trim();
-  var limit = parseInt(document.getElementById('newLimit').value, 10) || 30;
+  var limit = parseInt(document.getElementById('newLimit').value, 10);
+  if (isNaN(limit)) limit = 30;
   if (!site) return;
   api('/api/budgets', { method: 'POST', body: JSON.stringify({ site_pattern: site, label: label, daily_limit_minutes: limit }) }).then(function () {
     document.getElementById('newSite').value = '';
     document.getElementById('newLabel').value = '';
     showToast('Eklendi');
+    load();
+  });
+}
+
+function addChannel() {
+  var channel = document.getElementById('newChannel').value.trim();
+  var label = document.getElementById('newChannelLabel').value.trim();
+  var limit = parseInt(document.getElementById('newChannelLimit').value, 10);
+  if (isNaN(limit)) limit = 0;
+  if (!channel) return;
+  api('/api/channels', { method: 'POST', body: JSON.stringify({ channel_match: channel, label: label, daily_limit_minutes: limit }) }).then(function () {
+    document.getElementById('newChannel').value = '';
+    document.getElementById('newChannelLabel').value = '';
+    showToast('Eklendi');
+    load();
+  });
+}
+
+function updateChannelLimit(channel, val) {
+  api('/api/channels', { method: 'POST', body: JSON.stringify({ channel_match: channel, daily_limit_minutes: parseInt(val, 10) }) }).then(function () {
+    showToast('Guncellendi');
+    load();
+  });
+}
+
+function removeChannel(channel) {
+  if (!confirm('Bu kanal kurali kaldirilsin mi?')) return;
+  api('/api/channels/delete', { method: 'POST', body: JSON.stringify({ channel_match: channel }) }).then(function () {
+    showToast('Silindi');
     load();
   });
 }
