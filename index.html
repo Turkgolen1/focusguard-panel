@@ -83,7 +83,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-var BASE = '/functions/v1/dashboard';
+var BASE = 'https://wipkhqtlpeadjhzrvuyt.supabase.co/functions/v1/dashboard';
 var state = null;
 
 function esc(s) {
@@ -92,7 +92,7 @@ function esc(s) {
 
 function api(path, opts) {
   opts = opts || {};
-  opts.credentials = 'same-origin';
+  opts.credentials = 'include';
   opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
   return fetch(BASE + path, opts);
 }
