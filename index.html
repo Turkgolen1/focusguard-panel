@@ -113,8 +113,10 @@ function esc(s) {
 
 function api(path, opts) {
   opts = opts || {};
-  opts.credentials = 'include';
-  opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
+  var headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
+  var token = localStorage.getItem('fg_token');
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  opts.headers = headers;
   return fetch(BASE + path, opts);
 }
 
@@ -137,18 +139,18 @@ document.getElementById('loginForm').addEventListener('submit', function (e) {
   e.preventDefault();
   var pin = document.getElementById('pin').value;
   api('/login', { method: 'POST', body: JSON.stringify({ pin: pin }) }).then(function (res) {
-    if (res.ok) {
+    if (!res.ok) { showLogin('Hatali PIN'); return; }
+    return res.json().then(function (data) {
+      localStorage.setItem('fg_token', data.token);
       showDashboard();
       load();
-    } else {
-      showLogin('Hatali PIN');
-    }
+    });
   });
 });
 
 function load() {
   api('/api/state').then(function (res) {
-    if (res.status === 401) { showLogin(); return null; }
+    if (res.status === 401) { localStorage.removeItem('fg_token'); showLogin(); return null; }
     return res.json();
   }).then(function (s) {
     if (!s) return;
